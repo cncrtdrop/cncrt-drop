@@ -6,7 +6,7 @@ export default function CGV() {
     <LegalPage title="Conditions générales" accent="de vente.">
       <Section title="1. Vendeur">
         <p>
-          {LEGAL.brand}, exploité par {LEGAL.name}, {LEGAL.status.toLowerCase()} — SIREN {LEGAL.siren}, {LEGAL.address}.
+          {LEGAL.brand}, {LEGAL.status.toLowerCase()} — SIREN {LEGAL.siren}.
           Email : {LEGAL.email}. Les présentes conditions s'appliquent à toute vente conclue sur ce site.
         </p>
       </Section>
