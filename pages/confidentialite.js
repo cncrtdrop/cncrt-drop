@@ -6,7 +6,7 @@ export default function Confidentialite() {
     <LegalPage title="Politique de" accent="confidentialité.">
       <Section title="Qui est responsable de tes données">
         <p>
-          {LEGAL.name} ({LEGAL.brand}), {LEGAL.address}. Contact :{" "}
+          {LEGAL.brand}. Contact :{" "}
           <a href={`mailto:${LEGAL.email}`} className="underline underline-offset-4">{LEGAL.email}</a>.
         </p>
       </Section>
