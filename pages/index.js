@@ -485,7 +485,14 @@ export default function Home() {
             <button onClick={openAbout} className="text-left underline underline-offset-4 hover:text-lilac w-fit">
               L'esprit CNCRT
             </button>
-            <span>Paiement sécurisé via Stripe — CB, Apple Pay, Google Pay</span>
+            <div className="flex flex-col gap-3 sm:items-end">
+              <span>Paiement sécurisé via Stripe — CB, Apple Pay, Google Pay</span>
+              <span className="flex flex-wrap gap-x-5 gap-y-2">
+                <Link href="/mentions-legales" className="underline underline-offset-4 hover:text-lilac">Mentions légales</Link>
+                <Link href="/cgv" className="underline underline-offset-4 hover:text-lilac">CGV</Link>
+                <Link href="/confidentialite" className="underline underline-offset-4 hover:text-lilac">Confidentialité</Link>
+              </span>
+            </div>
           </div>
         </footer>
         </>
@@ -544,6 +551,10 @@ export default function Home() {
                   <span className="font-label text-[11px] tracking-[0.14em] uppercase">Total</span>
                   <span className="text-2xl tracking-[-0.02em]">{total} €</span>
                 </div>
+                <p className="font-label text-[10px] tracking-[0.1em] uppercase text-muted mb-3 leading-[1.6]">
+                  En payant, tu acceptes nos{" "}
+                  <Link href="/cgv" onClick={() => setCartOpen(false)} className="underline underline-offset-4">CGV</Link>.
+                </p>
                 <button
                   disabled={cart.length === 0 || checkingOut}
                   onClick={handleCheckout}
