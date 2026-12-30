@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import Head from "next/head";
 import Link from "next/link";
 import Image from "next/image";
-import { ChevronLeft, ChevronRight, Check, Ruler } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { supabase } from "../../lib/supabaseClient";
 import { addToCart as addToCartStorage, isInCart } from "../../lib/cart";
 
@@ -19,6 +19,7 @@ export default function ProductDetail() {
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const [galleryIndex, setGalleryIndex] = useState(0);
+  const [openSection, setOpenSection] = useState("details");
 
   useEffect(() => {
     if (!id) return;
@@ -42,181 +43,227 @@ export default function ProductDetail() {
     setAdded(true);
   };
 
-  if (loading) {
-    return <div className="min-h-screen bg-stone-100 flex items-center justify-center text-neutral-400 font-mono text-sm">Chargement...</div>;
-  }
+  const goBack = () => (window.history.length > 1 ? router.back() : router.push("/"));
 
-  if (!product) {
+  if (loading) {
     return (
-      <div className="min-h-screen bg-stone-100 flex flex-col items-center justify-center gap-4 font-mono text-sm text-neutral-500">
-        <p>Pièce introuvable.</p>
-        <Link href="/" className="underline">Retour au catalogue</Link>
+      <div className="min-h-screen bg-paper flex items-center justify-center font-label text-[11px] tracking-[0.14em] uppercase text-muted">
+        Chargement…
       </div>
     );
   }
 
+  if (!product) {
+    return (
+      <div className="min-h-screen bg-paper flex flex-col items-center justify-center gap-4 text-body">
+        <p>Pièce introuvable.</p>
+        <Link href="/" className="underline underline-offset-4">Retour au catalogue</Link>
+      </div>
+    );
+  }
+
+  const images = product.images && product.images.length > 0 ? product.images : [product.image_url];
+  const hasMultiple = images.length > 1;
+  const next = () => setGalleryIndex((i) => (i + 1) % images.length);
+  const prev = () => setGalleryIndex((i) => (i - 1 + images.length) % images.length);
+  let touchStartX = 0;
+  const onTouchStart = (e) => { touchStartX = e.changedTouches[0].clientX; };
+  const onTouchEnd = (e) => {
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    if (Math.abs(dx) < 40) return;
+    dx < 0 ? next() : prev();
+  };
+
+  const categoryLabel = CATEGORIES.find((c) => c.id === product.category)?.label;
+
+  const sections = [
+    {
+      id: "details",
+      title: "Détails",
+      body: [
+        `État : ${product.condition}`,
+        product.origin_country ? `Fabriqué en ${product.origin_country}` : null,
+        `Taille : ${product.size}`,
+        categoryLabel ? `Rayon : ${categoryLabel}` : null,
+      ].filter(Boolean),
+    },
+    {
+      id: "livraison",
+      title: "Livraison",
+      body: [
+        "Offerte en France métropolitaine dès 30 € d'achat.",
+        "Sinon, les frais d'expédition sont calculés à l'étape de paiement.",
+      ],
+    },
+    {
+      id: "retours",
+      title: "Retours",
+      body: [
+        "Tu disposes de 14 jours à compter de la réception pour te rétracter.",
+        "Pièce vérifiée à la main avant l'envoi. Paiement CB, Apple Pay ou Google Pay, sans frais acheteur.",
+      ],
+    },
+  ];
+
   return (
-    <div className="min-h-screen bg-stone-100 text-neutral-900 font-mono">
+    <div className="min-h-screen bg-paper text-ink font-ui">
       <Head>
         <title>{product.brand} — {product.name} | CNCRT DROP</title>
       </Head>
 
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
-        <button
-          onClick={() => (window.history.length > 1 ? router.back() : router.push("/"))}
-          className="flex items-center gap-1 text-xs font-bold uppercase tracking-widest mb-6 text-neutral-500 hover:text-pink-700 w-fit"
-        >
-          <ChevronLeft size={16} /> Retour au catalogue
-        </button>
+      <header className="border-b border-line">
+        <div className="max-w-5xl mx-auto px-5 sm:px-8 py-3.5 flex items-center justify-between">
+          <button onClick={goBack} className="flex items-center gap-1 font-label text-[11px] tracking-[0.14em] uppercase min-h-[32px]">
+            <ChevronLeft size={14} /> Retour
+          </button>
+          <Link href="/" className="font-stencil text-[17px] sm:text-xl tracking-[0.05em]">CNCRT DROP</Link>
+        </div>
+      </header>
 
-        <div className="grid sm:grid-cols-2 gap-8 sm:gap-12">
-          <div className="min-w-0">
-            {(() => {
-              const images = product.images && product.images.length > 0 ? product.images : [product.image_url];
-              const hasMultiple = images.length > 1;
-              const next = () => setGalleryIndex((i) => (i + 1) % images.length);
-              const prev = () => setGalleryIndex((i) => (i - 1 + images.length) % images.length);
-              let touchStartX = 0;
-              const onTouchStart = (e) => { touchStartX = e.changedTouches[0].clientX; };
-              const onTouchEnd = (e) => {
-                const dx = e.changedTouches[0].clientX - touchStartX;
-                if (Math.abs(dx) < 40) return;
-                dx < 0 ? next() : prev();
-              };
+      <div className="max-w-5xl mx-auto sm:px-8 sm:py-8 grid sm:grid-cols-2 sm:gap-12">
+        {/* Galerie */}
+        <div className="min-w-0">
+          <div
+            className="relative aspect-[3/4] overflow-hidden bg-kraft touch-pan-y"
+            onTouchStart={hasMultiple ? onTouchStart : undefined}
+            onTouchEnd={hasMultiple ? onTouchEnd : undefined}
+          >
+            {images[galleryIndex] && (
+              <Image
+                src={images[galleryIndex]}
+                alt={`${product.brand} — ${product.name}`}
+                fill
+                priority
+                sizes="(max-width: 640px) 100vw, 512px"
+                className="object-cover"
+              />
+            )}
+            {product.tag && (
+              <span className="absolute top-3 left-3 bg-paper text-ink font-label text-[10px] tracking-[0.12em] uppercase px-2.5 py-1.5">
+                {product.tag}
+              </span>
+            )}
+            {hasMultiple && (
+              <>
+                <button
+                  onClick={prev}
+                  aria-label="Photo précédente"
+                  className="absolute left-2 top-1/2 -translate-y-1/2 bg-paper text-ink w-9 h-9 flex items-center justify-center hover:bg-lilac transition-colors"
+                >
+                  <ChevronLeft size={18} />
+                </button>
+                <button
+                  onClick={next}
+                  aria-label="Photo suivante"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 bg-paper text-ink w-9 h-9 flex items-center justify-center hover:bg-lilac transition-colors"
+                >
+                  <ChevronRight size={18} />
+                </button>
+                <div className="absolute bottom-4 right-4 flex gap-1.5">
+                  {images.map((_, i) => (
+                    <span
+                      key={i}
+                      className={"w-1.5 h-1.5 rounded-full bg-paper " + (i === galleryIndex ? "" : "opacity-45")}
+                    />
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+          {hasMultiple && (
+            <div className="flex gap-2 mt-3 overflow-x-auto no-scrollbar px-5 sm:px-0 pb-1">
+              {images.map((img, i) => (
+                <button
+                  key={i}
+                  onClick={() => setGalleryIndex(i)}
+                  aria-label={`Photo ${i + 1}`}
+                  className={
+                    "w-14 h-[74px] overflow-hidden relative shrink-0 border " +
+                    (i === galleryIndex ? "border-ink" : "border-transparent opacity-70")
+                  }
+                >
+                  <Image src={img} alt="" fill sizes="56px" className="object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Infos */}
+        <div className="flex flex-col min-w-0">
+          <div className="px-5 sm:px-0 pt-6 sm:pt-0 pb-5 flex flex-col gap-3.5">
+            <div className="flex justify-between items-baseline font-label text-[11px] tracking-[0.14em] uppercase">
+              <span className="text-muted">{product.brand}</span>
+              <span className="flex items-center gap-2">
+                <span className="w-[7px] h-[7px] rounded-full bg-lilac" />
+                Pièce unique · {product.size}
+              </span>
+            </div>
+            <h1 className="text-[32px] sm:text-4xl leading-[1.05] tracking-[-0.03em] font-normal">
+              {product.name}
+            </h1>
+            {product.description && (
+              <p className="text-[15px] leading-[1.55] text-body">{product.description}</p>
+            )}
+          </div>
+
+          <div className="border-t border-line">
+            {sections.map((s) => {
+              const isOpen = openSection === s.id;
               return (
-                <>
-                  <div
-                    className="relative aspect-[4/5] border border-neutral-200 bg-stone-50 overflow-hidden touch-pan-y"
-                    onTouchStart={hasMultiple ? onTouchStart : undefined}
-                    onTouchEnd={hasMultiple ? onTouchEnd : undefined}
+                <div key={s.id} className="border-b border-line">
+                  <button
+                    onClick={() => setOpenSection(isOpen ? "" : s.id)}
+                    aria-expanded={isOpen}
+                    className="w-full min-h-[52px] flex justify-between items-center px-5 sm:px-0 text-[15px] font-medium text-left"
                   >
-                    {images[galleryIndex] && (
-                      <Image src={images[galleryIndex]} alt={product.name} fill className="object-cover" />
-                    )}
-                    {product.tag && (
-                      <span className="absolute top-2 left-2 bg-white/90 text-neutral-900 text-xs sm:text-sm font-bold uppercase tracking-widest px-2.5 py-1.5">
-                        {product.tag}
-                      </span>
-                    )}
-                    {hasMultiple && (
-                      <>
-                        <button
-                          onClick={prev}
-                          aria-label="Photo précédente"
-                          className="absolute left-1.5 top-1/2 -translate-y-1/2 bg-white/60 text-neutral-900 p-1 opacity-70 hover:opacity-100"
-                        >
-                          <ChevronLeft size={14} />
-                        </button>
-                        <button
-                          onClick={next}
-                          aria-label="Photo suivante"
-                          className="absolute right-1.5 top-1/2 -translate-y-1/2 bg-white/60 text-neutral-900 p-1 opacity-70 hover:opacity-100"
-                        >
-                          <ChevronRight size={14} />
-                        </button>
-                        <div className="absolute bottom-2 inset-x-0 flex justify-center gap-1">
-                          {images.map((_, i) => (
-                            <span
-                              key={i}
-                              className={"w-1.5 h-1.5 rounded-full " + (i === galleryIndex ? "bg-pink-600" : "bg-white/70")}
-                            />
-                          ))}
-                        </div>
-                      </>
-                    )}
-                  </div>
-                  {hasMultiple && (
-                    <div className="flex gap-2 mt-3 overflow-x-auto pb-1">
-                      {images.map((img, i) => (
-                        <button
-                          key={i}
-                          onClick={() => setGalleryIndex(i)}
-                          className={
-                            "w-14 h-16 border overflow-hidden relative shrink-0 " +
-                            (i === galleryIndex ? "border-pink-600" : "border-neutral-200")
-                          }
-                        >
-                          <Image src={img} alt="" fill className="object-cover" />
-                        </button>
+                    <span>{s.title}</span>
+                    <span className="font-label text-base">{isOpen ? "−" : "+"}</span>
+                  </button>
+                  {isOpen && (
+                    <div className="px-5 sm:px-0 pb-[18px] text-[14px] leading-[1.7] text-body">
+                      {s.body.map((line, i) => (
+                        <p key={i}>{line}</p>
                       ))}
                     </div>
                   )}
-                </>
+                </div>
               );
-            })()}
+            })}
           </div>
 
-          <div className="flex flex-col">
-            <span className="w-fit text-xs font-bold uppercase tracking-widest text-pink-700 border border-pink-600/40 px-2.5 py-1 mb-2">
-              {CATEGORIES.find((c) => c.id === product.category)?.label}
-            </span>
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-neutral-400">
-              <span>{product.brand}</span>
+          {/* Prix + bouton : collé en bas de l'écran sur mobile */}
+          <div className="sticky bottom-0 sm:static bg-paper border-t border-ink sm:border-t-0 px-5 sm:px-0 py-3.5 sm:py-6 mt-auto">
+            <div className="flex items-center gap-3.5">
+              <span className="text-[22px] shrink-0">{product.price} €</span>
+              <button
+                onClick={addToCart}
+                disabled={added}
+                className="btn-ink flex-1 min-h-[52px] font-medium text-[15px] tracking-[0.04em]"
+              >
+                {added ? "Dans ton carton ✓" : "Ajouter au carton"}
+              </button>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight mt-1 text-neutral-900">
-              {product.name}
-            </h1>
-
-            <div className="flex items-center gap-3 text-xs text-neutral-500 mt-3 uppercase tracking-widest flex-wrap">
-              <span className="flex items-center gap-1"><Ruler size={12} /> Taille {product.size}</span>
-              <span>·</span>
-              <span>État {product.condition}</span>
-              {product.origin_country && (
-                <>
-                  <span>·</span>
-                  <span>Fabriqué en {product.origin_country}</span>
-                </>
-              )}
-            </div>
-
-            {product.description && (
-              <p className="mt-4 text-base text-neutral-600 leading-relaxed">
-                {product.description}
-              </p>
-            )}
-
-            <div className="text-2xl sm:text-3xl font-bold mt-6">{product.price}€</div>
-            <p className="text-xs text-neutral-500 mt-1">
-              Taxes incluses. Frais d'expédition calculés à l'étape de paiement.
-            </p>
-            <p className="text-xs text-pink-700 font-semibold mt-1">
-              Livraison offerte en France métropolitaine dès 30€ d'achat
-            </p>
-
-            <button
-              onClick={addToCart}
-              disabled={added}
-              className={
-                "mt-4 border font-bold uppercase tracking-widest text-xs py-3 transition-colors " +
-                (added
-                  ? "bg-pink-600 border-pink-600 text-white"
-                  : "border-neutral-900 text-neutral-900 hover:bg-pink-600 hover:border-pink-600 hover:text-white")
-              }
-            >
-              {added ? "Ajouté ✓" : "Ajouter au panier"}
-            </button>
-
-            {added && (
-              <div className="flex gap-2 mt-2">
+            {added ? (
+              <div className="flex gap-2 mt-2.5">
                 <button
-                  onClick={() => (window.history.length > 1 ? router.back() : router.push("/"))}
-                  className="flex-1 border border-neutral-300 text-neutral-700 text-[10px] uppercase tracking-widest font-bold py-2"
+                  onClick={goBack}
+                  className="flex-1 border border-ink font-label text-[10px] tracking-[0.1em] uppercase min-h-[44px] hover:bg-lilac transition-colors"
                 >
-                  Continuer mes achats
+                  Continuer
                 </button>
                 <button
                   onClick={() => router.push("/?cart=open")}
-                  className="flex-1 bg-neutral-900 text-white text-[10px] uppercase tracking-widest font-bold py-2"
+                  className="flex-1 bg-ink text-paper font-label text-[10px] tracking-[0.1em] uppercase min-h-[44px] hover:bg-lilac hover:text-ink transition-colors"
                 >
-                  Voir le panier
+                  Voir le carton
                 </button>
               </div>
+            ) : (
+              <p className="hidden sm:block font-label text-[10px] tracking-[0.1em] uppercase text-muted mt-3">
+                Taxes incluses · livraison offerte dès 30 €
+              </p>
             )}
-
-            <div className="mt-8 border-t border-dashed border-neutral-300 pt-4 text-xs text-neutral-500 leading-relaxed uppercase tracking-widest">
-              <div className="flex items-center gap-1 mb-2"><Check size={12} /> Pièce vérifiée à la main</div>
-              <div className="flex items-center gap-1"><Check size={12} /> CB / Apple Pay / Google Pay — zéro frais acheteur</div>
-            </div>
           </div>
         </div>
       </div>
