@@ -6,20 +6,17 @@ export default function MentionsLegales() {
     <LegalPage title="Mentions" accent="légales.">
       <Section title="Éditeur du site">
         <p>
-          {LEGAL.brand}, exploité par {LEGAL.name}, {LEGAL.status.toLowerCase()}.
+          {LEGAL.brand}, {LEGAL.status.toLowerCase()}.
           <br />
           {LEGAL.activity}.
         </p>
         <p>
           SIREN : {LEGAL.siren} — {LEGAL.rcs}
           <br />
-          Adresse : {LEGAL.address}
-          <br />
           Email : <a href={`mailto:${LEGAL.email}`} className="underline underline-offset-4">{LEGAL.email}</a>
           <br />
           {LEGAL.vat}.
         </p>
-        <p>Directeur de la publication : {LEGAL.name}.</p>
       </Section>
 
       <Section title="Hébergement">
@@ -37,7 +34,7 @@ export default function MentionsLegales() {
 
       <Section title="Propriété intellectuelle">
         <p>
-          Les photos, textes, illustrations et le design du site sont la propriété de {LEGAL.name}, sauf mention contraire.
+          Les photos, textes, illustrations et le design du site sont la propriété de {LEGAL.brand}, sauf mention contraire.
           Toute reproduction sans autorisation écrite est interdite. Les marques citées appartiennent à leurs propriétaires
           et ne sont mentionnées que pour décrire les pièces vendues. {LEGAL.brand} n'est affilié à aucune de ces marques.
         </p>
